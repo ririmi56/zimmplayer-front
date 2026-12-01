@@ -1215,6 +1215,11 @@ export interface components {
             artist_id: number;
             /** Artist Name */
             artist_name: string;
+            /**
+             * Release Type
+             * @enum {string}
+             */
+            release_type: "album" | "single";
             /** Has Cover */
             has_cover: boolean;
             /**
@@ -1246,6 +1251,11 @@ export interface components {
             artist_id: number;
             /** Artist Name */
             artist_name: string;
+            /**
+             * Release Type
+             * @enum {string}
+             */
+            release_type: "album" | "single";
             /** Has Cover */
             has_cover: boolean;
             /**
@@ -1281,6 +1291,11 @@ export interface components {
              * @default 0
              */
             album_count: number;
+            /**
+             * Single Count
+             * @default 0
+             */
+            single_count: number;
             /** Albums */
             albums: components["schemas"]["AlbumOut"][];
             /** Appears On */
@@ -1297,6 +1312,11 @@ export interface components {
              * @default 0
              */
             album_count: number;
+            /**
+             * Single Count
+             * @default 0
+             */
+            single_count: number;
         };
         /**
          * AuthStatus
@@ -1328,6 +1348,8 @@ export interface components {
             tracks: number;
             /** Albums */
             albums: number;
+            /** Singles */
+            singles: number;
             /** Artists */
             artists: number;
             /** Total Seconds */
@@ -2115,6 +2137,7 @@ export interface operations {
                 q?: string | null;
                 artist_id?: number | null;
                 genre?: string | null;
+                release_type?: "album" | "single" | "all";
                 sort?: "artiste" | "titre" | "annee" | "ajout" | "genre" | "likes" | "favoris" | "lectures";
                 reverse?: boolean;
                 favoris?: boolean;
