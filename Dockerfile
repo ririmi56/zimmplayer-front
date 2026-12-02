@@ -1,5 +1,10 @@
 # Build du bundle : entierement autonome, aucun appel reseau a l'execution.
-FROM node:22-alpine AS build
+# Construit sur la plateforme de la machine de build, jamais sous emulation :
+# le bundle est du JavaScript statique, identique pour toutes les
+# architectures. Sous QEMU, `npm ci` pour arm64 mourait sur une instruction
+# illegale et le CI restait suspendu sans jamais echouer. Seule l'image nginx
+# ci-dessous est propre a chaque architecture.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
 
 WORKDIR /app
 COPY package.json package-lock.json ./

@@ -1,4 +1,4 @@
-import type { AlbumSort } from '../api/client'
+import type { AlbumSort, ReleaseType } from '../api/client'
 
 /**
  * Chaque tri porte son sens naturel : on parcourt un catalogue de A a Z, mais
@@ -23,6 +23,9 @@ export const ALBUM_SORTS: { value: AlbumSort; label: string }[] = [
   // additionne les likes des TITRES d'un album, celui-ci compte les personnes
   // qui ont mis L'ALBUM en favori. Les libelles doivent le dire.
   { value: 'favoris', label: 'Les plus mis en favori' },
+  // Somme des ecoutes des titres de l'album. Inverse, ce tri remonte ce que
+  // personne n'ecoute — c'est de la que part le menage du bucket.
+  { value: 'lectures', label: 'Les plus écoutés' },
 ]
 
 const VALUES = new Set(ALBUM_SORTS.map((sort) => sort.value))
@@ -45,24 +48,35 @@ export function parseFavoris(raw: string | null): boolean {
 }
 
 /**
- * Ce qu'il faut mettre dans l'URL pour ce tri, ce sens et ce filtre.
+ * Albums ou singles. Absent = albums : la bibliotheque montre d'abord les
+ * sorties completes, les singles ont leur propre vue.
+ */
+export function parseReleaseType(raw: string | null): ReleaseType {
+  return raw === 'single' ? 'single' : 'album'
+}
+
+/**
+ * Ce qu'il faut mettre dans l'URL pour ce tri, ce sens, ce filtre et ce type
+ * de sortie.
  *
  * L'etat par defaut ne s'ecrit pas : `/` doit rester `/`, sans `?tri=artiste`
  * accroche derriere. D'ou une fonction plutot qu'un objet monte a la main a
  * chaque appelant, qui finirait par oublier un des cas.
  *
- * Les trois sont exiges, sans valeur par defaut : `setSearchParams` REMPLACE
- * la chaine entiere, donc un appelant qui omettrait le filtre en changeant de
+ * Les quatre sont exiges, sans valeur par defaut : `setSearchParams` REMPLACE
+ * la chaine entiere, donc un appelant qui omettrait un filtre en changeant de
  * tri l'effacerait sans le vouloir.
  */
 export function albumSearchParams(
   sort: AlbumSort,
   reverse: boolean,
   favoris: boolean,
+  releaseType: ReleaseType,
 ): Record<string, string> {
   const params: Record<string, string> = {}
   if (sort !== 'artiste') params.tri = sort
   if (reverse) params.sens = 'inverse'
   if (favoris) params.favoris = '1'
+  if (releaseType !== 'album') params.sortie = releaseType
   return params
 }

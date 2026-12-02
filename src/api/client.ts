@@ -74,6 +74,10 @@ export type AlbumSort =
   | 'genre'
   | 'likes'
   | 'favoris'
+  | 'lectures'
+
+/** Type de sortie : un single est un album a part entiere dans le catalogue. */
+export type ReleaseType = 'album' | 'single'
 
 /** Pseudo courant, lu au moment de l'appel pour suivre les changements. */
 let userName = 'anonyme'
@@ -127,6 +131,8 @@ export const api = {
       q?: string
       artistId?: number
       genre?: string
+      /** Ne garder que les albums, ou que les singles. */
+      releaseType?: ReleaseType
       sort?: AlbumSort
       /** Retourne le sens naturel du tri, sans en changer la cle. */
       reverse?: boolean
@@ -141,6 +147,7 @@ export const api = {
     if (params.q) search.set('q', params.q)
     if (params.artistId) search.set('artist_id', String(params.artistId))
     if (params.genre) search.set('genre', params.genre)
+    if (params.releaseType) search.set('release_type', params.releaseType)
     if (params.sort) search.set('sort', params.sort)
     if (params.reverse) search.set('reverse', 'true')
     if (params.favoris) search.set('favoris', 'true')
@@ -239,6 +246,8 @@ export const api = {
     request<SessionDetail>(`/api/sessions/${id}/queue/${itemId}`, { method: 'DELETE' }),
   clearQueue: (id: number) =>
     request<SessionDetail>(`/api/sessions/${id}/queue`, { method: 'DELETE' }),
+  shuffleQueue: (id: number) =>
+    request<SessionDetail>(`/api/sessions/${id}/queue/shuffle`, { method: 'POST' }),
   moveInQueue: (id: number, itemId: number, to_index: number) =>
     request<SessionDetail>(`/api/sessions/${id}/queue/${itemId}/move`, {
       method: 'POST',

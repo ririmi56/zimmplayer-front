@@ -4,9 +4,15 @@ import { AlbumMenu } from './AlbumMenu'
 import { FavoriteButton } from './FavoriteButton'
 import { Cover } from './Cover'
 
-export function AlbumGrid({ albums }: { albums: Album[] }) {
+export function AlbumGrid({
+  albums,
+  emptyMessage = 'Aucun album.',
+}: {
+  albums: Album[]
+  emptyMessage?: string
+}) {
   if (albums.length === 0) {
-    return <p className="px-1 py-8 text-sm text-neutral-500">Aucun album.</p>
+    return <p className="px-1 py-8 text-sm text-neutral-500">{emptyMessage}</p>
   }
 
   return (
@@ -34,8 +40,21 @@ export function AlbumGrid({ albums }: { albums: Album[] }) {
             size="h-5 w-5"
             className="absolute left-3 top-3 z-10 rounded-full bg-neutral-950/70 p-1 backdrop-blur"
           />
-          <div className="truncate text-sm font-medium text-neutral-100">{album.title}</div>
-          <div className="truncate text-xs text-neutral-500">
+          {/* `title` sur les deux lignes tronquees : la vignette est etroite,
+              et un titre coupe ne se devine pas. L'attribut n'ajoute rien
+              quand le texte tient — le navigateur n'affiche l'infobulle que
+              s'il y a lieu de la lire. */}
+          <div
+            title={album.title}
+            className="truncate text-sm font-medium text-neutral-100"
+          >
+            {album.title}
+          </div>
+          <div
+            title={album.artist_name}
+            className="truncate text-xs text-neutral-500"
+          >
+            {album.release_type === 'single' ? 'Single · ' : ''}
             {album.year ? `${album.year} · ` : ''}
             {album.artist_name}
           </div>
