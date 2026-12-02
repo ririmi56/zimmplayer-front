@@ -2,7 +2,7 @@
  * Version de l'application, affichee en bas de la barre laterale.
  *
  * Le suffixe `-dev` marque une version en cours : la branche `1.1` publie une
- * image `1.1.0-dev`, et c'est la fusion sur master qui le retire. Voir ce que
+ * image `1.1.1-dev`, et c'est la fusion sur master qui le retire. Voir ce que
  * l'ecran affiche est le moyen le plus simple de savoir si l'on teste la
  * version en preparation ou celle en service.
  *
@@ -13,4 +13,4 @@
  * d'import a `vite.config.ts` (module `nodenext`) : une constante et un test
  * coutent moins cher que ce reglage-la.
  */
-export const VERSION = '1.1.0-dev'
+export const VERSION = '1.1.1-dev'
