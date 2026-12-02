@@ -1,5 +1,9 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { api } from '../api/client'
+import { usePlayer } from '../player/store'
+import { notify } from '../state/toasts'
 import { ICONS, Icon } from '../player/icons'
 import { Cover } from './Cover'
 import { LikeButton } from './LikeButton'
@@ -60,6 +64,7 @@ export function QueuePanel({ onClose }: { onClose: () => void }) {
           {entries.length} titre{entries.length > 1 ? 's' : ''}
           {session ? ' · diffusé par Snapcast' : ' · écoute locale'}
         </span>
+        {!session && <AutoplaySwitch />}
         {session && entries.length > 0 && (
           <span className="flex items-center gap-3">
             {/* Rien a rebattre tant qu'il reste moins de deux titres apres
@@ -206,7 +211,104 @@ export function QueuePanel({ onClose }: { onClose: () => void }) {
           })}
         </ol>
       )}
+
+      {entries.length > 0 && <SaveAsPlaylist trackIds={entries.map((e) => e.track.id)} />}
     </Panel>
+  )
+}
+
+/**
+ * Lecture continue, en solo : en fin de file, l'application enchaine sur des
+ * titres dans le meme esprit. Visible ici parce que c'est la file qu'elle
+ * prolonge — et qu'on doit pouvoir comprendre d'ou viennent ces titres.
+ */
+function AutoplaySwitch() {
+  const autoplay = usePlayer((s) => s.autoplay)
+  const toggle = usePlayer((s) => s.toggleAutoplay)
+  return (
+    <button
+      onClick={toggle}
+      role="switch"
+      aria-checked={autoplay}
+      title="En fin de file, enchaîner sur des titres des mêmes artistes et des mêmes genres"
+      className="flex items-center gap-2 text-neutral-400 hover:text-neutral-100"
+    >
+      Lecture continue
+      <span
+        className={`relative inline-block h-4 w-7 rounded-full transition ${
+          autoplay ? 'bg-emerald-500' : 'bg-neutral-700'
+        }`}
+      >
+        <span
+          className={`absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all ${
+            autoplay ? 'left-3.5' : 'left-0.5'
+          }`}
+        />
+      </span>
+    </button>
+  )
+}
+
+/** La file du moment, gardee : elle se vide en avancant, une playlist reste. */
+function SaveAsPlaylist({ trackIds }: { trackIds: number[] }) {
+  const queryClient = useQueryClient()
+  const [ouvert, setOuvert] = useState(false)
+  const [nom, setNom] = useState('')
+
+  const enregistrer = useMutation({
+    mutationFn: async (name: string) => {
+      const playlist = await api.createPlaylist(name)
+      return api.addToPlaylist(playlist.id, { track_ids: trackIds })
+    },
+    onSuccess: (playlist) => {
+      setOuvert(false)
+      notify(`Playlist « ${playlist.name} » créée (${playlist.track_count} titres)`)
+      queryClient.invalidateQueries({ queryKey: ['playlists'] })
+    },
+    onError: (error) => notify((error as Error).message, true),
+  })
+
+  if (!ouvert) {
+    return (
+      <button
+        onClick={() => {
+          setNom(`File du ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`)
+          setOuvert(true)
+        }}
+        className="mt-4 w-full rounded-full border border-neutral-700 py-2 text-sm text-neutral-300 hover:border-neutral-500 hover:text-neutral-100"
+      >
+        Enregistrer comme playlist
+      </button>
+    )
+  }
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (nom.trim()) enregistrer.mutate(nom.trim())
+      }}
+      className="mt-4 flex gap-2"
+    >
+      <input
+        autoFocus
+        value={nom}
+        onChange={(event) => setNom(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') setOuvert(false)
+        }}
+        maxLength={120}
+        aria-label="Nom de la playlist"
+        className="min-w-0 flex-1 rounded border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm text-neutral-100 focus:border-neutral-500 focus:outline-none"
+      />
+      <button
+        type="submit"
+        disabled={!nom.trim() || enregistrer.isPending}
+        className="rounded-full bg-emerald-500 px-3 py-1.5 text-sm font-medium text-neutral-950 hover:bg-emerald-400 disabled:opacity-40"
+      >
+        Créer
+      </button>
+    </form>
   )
 }
 

@@ -2,6 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, type Playlist } from '../api/client'
+import { CoverMosaic } from '../components/CoverMosaic'
+import { ICONS, Icon } from '../player/icons'
+import { useQueueActions } from '../player/queueActions'
+import { notify } from '../state/toasts'
 
 /**
  * Mes playlists, celles qu'on m'a partagees, et les publiques.
@@ -83,7 +87,23 @@ function Groupe({
   titre: string
   playlists: Playlist[]
 }) {
+  const queryClient = useQueryClient()
+  const actions = useQueueActions()
   if (playlists.length === 0) return null
+
+  // Le contenu n'est charge qu'au clic : la liste n'en a pas besoin.
+  const lire = async (playlist: Playlist) => {
+    try {
+      const detail = await queryClient.fetchQuery({
+        queryKey: ['playlist', playlist.id],
+        queryFn: () => api.playlist(playlist.id),
+      })
+      actions.play(detail.items.map((item) => item.track), 0)
+    } catch (e) {
+      notify((e as Error).message, true)
+    }
+  }
+
   return (
     <section className="mb-8">
       <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-neutral-400">
@@ -91,11 +111,15 @@ function Groupe({
       </h2>
       <ul className="max-w-3xl divide-y divide-neutral-800 rounded-lg border border-neutral-800">
         {playlists.map((playlist) => (
-          <li key={playlist.id}>
+          <li key={playlist.id} className="group relative">
             <Link
               to={`/playlists/${playlist.id}`}
-              className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-800/40"
+              className="flex items-center gap-3 px-4 py-3 pr-16 hover:bg-neutral-800/40"
             >
+              <CoverMosaic
+                albumIds={playlist.cover_album_ids ?? []}
+                className="h-12 w-12 shrink-0 rounded"
+              />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm text-neutral-100">{playlist.name}</div>
                 <div className="truncate text-xs text-neutral-500">
@@ -109,6 +133,18 @@ function Groupe({
                 </span>
               )}
             </Link>
+            {/* Hors du lien : un bouton dans un lien est invalide, et le clic
+                ouvrirait la playlist en plus de la lancer. */}
+            {playlist.track_count > 0 && (
+              <button
+                onClick={() => lire(playlist)}
+                title="Lire la playlist"
+                aria-label={`Lire ${playlist.name}`}
+                className="absolute right-4 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-emerald-500 text-neutral-950 opacity-0 shadow-lg hover:bg-emerald-400 focus:opacity-100 group-hover:opacity-100"
+              >
+                <Icon path={ICONS.play} filled className="h-4 w-4" />
+              </button>
+            )}
           </li>
         ))}
       </ul>

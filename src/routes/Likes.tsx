@@ -28,7 +28,7 @@ export function Likes() {
       {data && data.length === 0 && (
         <p className="text-sm text-neutral-500">
           Aucun titre aimé pour l’instant. Le cœur apparaît sur chaque titre —{' '}
-          <Link to="/" className="text-emerald-400 hover:underline">
+          <Link to="/albums" className="text-emerald-400 hover:underline">
             parcourez la bibliothèque
           </Link>
           .

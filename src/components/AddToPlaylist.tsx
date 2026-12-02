@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
 import { ICONS, Icon } from '../player/icons'
+import { notify } from '../state/toasts'
 
 /**
  * Ajoute des titres — ou tout un album — a une playlist.
@@ -14,10 +15,15 @@ export function AddToPlaylist({
   albumId,
   className = '',
   size = 'h-4 w-4',
+  upward = false,
+  onAdded,
 }: {
   trackIds?: number[]
   albumId?: number
   className?: string
+  /** Ouvre le menu vers le haut : pour un bouton pose en bas de l'ecran. */
+  upward?: boolean
+  onAdded?: () => void
   /** Doit suivre celle du `LikeButton` voisin : les deux vont presque
    *  toujours par paire, et deux icones de tailles differentes cote a cote se
    *  voient tout de suite. */
@@ -41,6 +47,8 @@ export function AddToPlaylist({
     onSuccess: (playlist) => {
       setOuvert(false)
       setMessage(`Ajouté à « ${playlist.name} »`)
+      notify(`Ajouté à « ${playlist.name} »`)
+      onAdded?.()
       queryClient.invalidateQueries({ queryKey: ['playlists'] })
       queryClient.invalidateQueries({ queryKey: ['playlist', playlist.id] })
     },
@@ -82,7 +90,7 @@ export function AddToPlaylist({
       </button>
 
       {ouvert && (
-        <div className="absolute right-0 z-20 mt-1 w-64 rounded-lg border border-neutral-700 bg-neutral-900 py-1 shadow-xl">
+        <div className={`absolute right-0 z-20 w-64 rounded-lg ${upward ? 'bottom-full mb-1' : 'top-full mt-1'} border border-neutral-700 bg-neutral-900 py-1 shadow-xl`}>
           {playlists.isLoading && (
             <p className="px-3 py-2 text-xs text-neutral-500">Chargement…</p>
           )}
