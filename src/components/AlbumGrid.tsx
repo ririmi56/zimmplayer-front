@@ -7,21 +7,32 @@ import { Cover } from './Cover'
 export function AlbumGrid({
   albums,
   emptyMessage = 'Aucun album.',
+  row = false,
 }: {
   albums: Album[]
   emptyMessage?: string
+  /** Une seule rangee qui defile de cote, pour l'accueil. */
+  row?: boolean
 }) {
   if (albums.length === 0) {
     return <p className="px-1 py-8 text-sm text-neutral-500">{emptyMessage}</p>
   }
 
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4">
+    <div
+      className={
+        row
+          ? '-mx-2 flex gap-2 overflow-x-auto pb-2'
+          : 'grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4'
+      }
+    >
       {albums.map((album) => (
         <Link
           key={album.id}
           to={`/albums/${album.id}`}
-          className="group relative rounded-lg p-2 transition hover:bg-neutral-800/50"
+          className={`group relative rounded-lg p-2 transition hover:bg-neutral-800/50 ${
+            row ? 'w-44 shrink-0' : ''
+          }`}
         >
           <Cover
             albumId={album.id}

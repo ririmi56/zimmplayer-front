@@ -22,6 +22,9 @@ export const ICONS = {
   // Verifie en rendant les deux cote a cote, a 16 px et agrandies.
   playlistAdd: 'M5 4h7.5a1 1 0 011 1v15l-4.75-3.4L4 20V5a1 1 0 011-1zM17.5 14.5v6M14.5 17.5h6',
   queueAdd: 'M4 6h13M4 11h13M4 16h8M16 14.5l5.5 3.2-5.5 3.2z',
+  // Le pendant de `queueAdd` : le triangle passe EN TETE de la liste, pour
+  // « juste apres celui en cours ».
+  playNext: 'M10 6h10M10 11h10M10 16h10M3 3.8l5.5 3.2L3 10.2z',
   // Contour quand le titre n'est pas aime, rempli quand il l'est : c'est le
   // meme trace, `Icon` s'occupe du remplissage.
   heart: 'M12 20.5 4.2 12.9a4.6 4.6 0 0 1 6.5-6.5l1.3 1.3 1.3-1.3a4.6 4.6 0 1 1 6.5 6.5z',

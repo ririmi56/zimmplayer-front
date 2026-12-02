@@ -109,7 +109,7 @@ export function useEnqueue() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (body: { track_ids?: number[]; album_id?: number }) => {
+    mutationFn: (body: { track_ids?: number[]; album_id?: number; next?: boolean }) => {
       if (sessionId == null) throw new Error("Rejoignez une session d'ecoute d'abord")
       return api.enqueue(sessionId, body)
     },

@@ -52,3 +52,32 @@ export function remapAfterRemove(removed: number, i: number): number | null {
   if (i === removed) return null
   return i > removed ? i - 1 : i
 }
+
+
+/**
+ * Insere `added` juste apres le titre en cours (« Lire ensuite »).
+ *
+ * Meme contrainte que les autres remappages : `index` et `order` designent
+ * des rangs de `queue`. Tout ce qui suit le point d'insertion se decale de
+ * `added.length`, et en aleatoire les nouveaux titres passent juste apres le
+ * titre courant dans l'ordre de lecture — sinon « ensuite » voudrait dire
+ * « a un moment ».
+ */
+export function insertAfterCurrent<T>(
+  queue: T[],
+  index: number,
+  order: number[],
+  added: T[],
+): { queue: T[]; order: number[] } {
+  const at = index + 1
+  const count = added.length
+  const nextQueue = [...queue.slice(0, at), ...added, ...queue.slice(at)]
+  if (order.length !== queue.length) return { queue: nextQueue, order }
+  const shifted = order.map((i) => (i >= at ? i + count : i))
+  const rank = shifted.indexOf(index) + 1
+  const inserted = Array.from({ length: count }, (_, k) => at + k)
+  return {
+    queue: nextQueue,
+    order: [...shifted.slice(0, rank), ...inserted, ...shifted.slice(rank)],
+  }
+}

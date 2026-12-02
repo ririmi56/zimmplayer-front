@@ -179,6 +179,27 @@ Web Audio, que les navigateurs ne rattachent pas forcément à une session médi
 Les métadonnées et les commandes sont posées dans les deux cas ; leur
 affichage, lui, dépend du navigateur.
 
+## Écoute locale
+
+Hors session, le navigateur joue lui-même les titres (`player/AudioEngine.tsx`).
+
+- **Reprise** — la file, le titre, la position et le volume sont gardés dans
+  `localStorage` (`player/persist.ts`) et rendus **en pause** au rechargement.
+  Un titre repris au-delà du seuil d'écoute n'est pas recompté.
+- **Enchaînement sans blanc** — deux éléments `<audio>` alternent : dans les
+  30 dernières secondes d'un titre, l'autre charge le suivant, et démarre dès
+  la fin du premier (≈ 30 ms mesurées, contre ≈ 200 ms sans préchargement).
+  Pas plus tôt : l'URL présignée expirerait sur un long titre.
+- **Lecture continue** — quand le dernier titre de la file approche de sa fin,
+  `POST /api/continuation` propose des titres des mêmes artistes puis des
+  mêmes genres. Se coupe depuis le panneau de file.
+
+## Raccourcis clavier
+
+`?` affiche la liste. Espace (lecture/pause), ←/→ (±10 s), Maj+←/→ (titre
+précédent/suivant), M (muet, écoute locale), L (aimer), `/` (rechercher).
+Aucun ne s'applique pendant une saisie (`player/shortcuts.ts`).
+
 ## Licence
 
 MIT, voir [`LICENSE`](./LICENSE).

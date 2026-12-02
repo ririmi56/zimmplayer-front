@@ -56,6 +56,8 @@ export type Playlist = components['schemas']['PlaylistOut']
 export type PlaylistDetail = components['schemas']['PlaylistDetail']
 export type GlobalStats = components['schemas']['GlobalStats']
 export type UserStats = components['schemas']['UserStats']
+export type Home = components['schemas']['HomeOut']
+export type GenreSource = components['schemas']['GenreSourceOut']
 export type Page<T> = { items: T[]; total: number; limit: number; offset: number }
 
 /**
@@ -126,6 +128,18 @@ export const api = {
     return request<Page<Artist>>(`/api/artists?${search}`)
   },
   artist: (id: number) => request<ArtistDetail>(`/api/artists/${id}`),
+  artistTracks: (id: number) => request<Track[]>(`/api/artists/${id}/tracks`),
+  home: () => request<Home>('/api/home'),
+  /** Titres pour prolonger une file qui se termine (lecture continue). */
+  continuation: (seedTrackIds: number[], excludeTrackIds: number[], limit = 20) =>
+    request<Track[]>('/api/continuation', {
+      method: 'POST',
+      body: JSON.stringify({
+        seed_track_ids: seedTrackIds,
+        exclude_track_ids: excludeTrackIds,
+        limit,
+      }),
+    }),
   albums: (
     params: {
       q?: string
@@ -237,7 +251,8 @@ export const api = {
     request<SessionDetail>('/api/sessions', { method: 'POST', body: JSON.stringify({ name }) }),
   deleteSession: (id: number) =>
     request<void>(`/api/sessions/${id}`, { method: 'DELETE' }),
-  enqueue: (id: number, body: { track_ids?: number[]; album_id?: number }) =>
+  /** `next` : juste apres le titre en cours (« Lire ensuite ») plutot qu'a la fin. */
+  enqueue: (id: number, body: { track_ids?: number[]; album_id?: number; next?: boolean }) =>
     request<SessionDetail>(`/api/sessions/${id}/queue`, {
       method: 'POST',
       body: JSON.stringify(body),
@@ -312,6 +327,17 @@ export const api = {
     request<ScanRun>(`/api/admin/scan${force ? '?force=true' : ''}`, { method: 'POST' }),
   scanStatus: () => request<ScanRun | null>('/api/admin/scan/status'),
   scanErrors: () => request<ScanError[]>('/api/admin/scan/errors'),
+  sourceGenres: () => request<GenreSource[]>('/api/admin/genres'),
+  /** `target` null masque le genre ; un autre nom le renomme ou le fusionne. */
+  setGenreRule: (source: string, target: string | null) =>
+    request<void>('/api/admin/genres/rule', {
+      method: 'PUT',
+      body: JSON.stringify({ source, target }),
+    }),
+  deleteGenreRule: (source: string) =>
+    request<void>(`/api/admin/genres/rule?source=${encodeURIComponent(source)}`, {
+      method: 'DELETE',
+    }),
 }
 
 export const coverUrl = (albumId: number, size: 'thumb' | 'full' = 'thumb') =>

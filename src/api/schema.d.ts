@@ -157,6 +157,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/artists/{artist_id}/tracks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Artist Tracks
+         * @description Toute sa discographie, pour « Tout lire » : ses sorties de la plus
+         *     ancienne a la plus recente, puis ses apparitions ailleurs.
+         */
+        get: operations["artist_tracks_api_artists__artist_id__tracks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/albums": {
         parameters: {
             query?: never;
@@ -261,6 +282,48 @@ export interface paths {
         get: operations["search_api_search_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Home */
+        get: operations["home_api_home_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/continuation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Continuation
+         * @description Titres pour prolonger une file qui se termine.
+         *
+         *     Dans l'esprit des derniers titres joues : d'abord les memes artistes,
+         *     puis les memes genres, et le reste du catalogue seulement si cela ne
+         *     suffit pas. Tire au hasard dans chaque cercle, pour ne pas rejouer la
+         *     discographie dans l'ordre.
+         */
+        post: operations["continuation_api_continuation_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -838,7 +901,11 @@ export interface paths {
         };
         /** Get Config */
         get: operations["get_config_api_snapcast_config_get"];
-        /** Update Config */
+        /**
+         * Update Config
+         * @description Reserve aux administrateurs : ce reglage vaut pour toute la maison, et
+         *     un hote errone coupe le son de toutes les sessions.
+         */
         put: operations["update_config_api_snapcast_config_put"];
         post?: never;
         delete?: never;
@@ -1043,6 +1110,50 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/genres": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Source Genres
+         * @description Genres tels que lus dans les tags, regles comprises.
+         */
+        get: operations["list_source_genres_api_admin_genres_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/genres/rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Genre Rule
+         * @description Renomme (ou fusionne dans un genre existant) ou masque un genre.
+         */
+        put: operations["set_genre_rule_api_admin_genres_rule_put"];
+        post?: never;
+        /**
+         * Delete Genre Rule
+         * @description Rend au genre son nom d'origine.
+         */
+        delete: operations["delete_genre_rule_api_admin_genres_rule_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1300,6 +1411,11 @@ export interface components {
             albums: components["schemas"]["AlbumOut"][];
             /** Appears On */
             appears_on: components["schemas"]["TrackOut"][];
+            /**
+             * Top Tracks
+             * @default []
+             */
+            top_tracks: components["schemas"]["TrackOut"][];
         };
         /** ArtistOut */
         ArtistOut: {
@@ -1368,6 +1484,24 @@ export interface components {
             /** Client Ids */
             client_ids: string[];
         };
+        /**
+         * ContinuationIn
+         * @description Demande de suite quand la file se termine.
+         */
+        ContinuationIn: {
+            /** Seed Track Ids */
+            seed_track_ids: number[];
+            /**
+             * Exclude Track Ids
+             * @default []
+             */
+            exclude_track_ids: number[];
+            /**
+             * Limit
+             * @default 20
+             */
+            limit: number;
+        };
         /** FormatCount */
         FormatCount: {
             /** Label */
@@ -1383,6 +1517,34 @@ export interface components {
             album_count: number;
             /** Track Count */
             track_count: number;
+            /**
+             * Cover Album Ids
+             * @default []
+             */
+            cover_album_ids: number[];
+        };
+        /** GenreRuleIn */
+        GenreRuleIn: {
+            /** Source */
+            source: string;
+            /** Target */
+            target?: string | null;
+        };
+        /**
+         * GenreSourceOut
+         * @description Un genre tel que lu dans les tags, et ce qu'en fait sa regle.
+         */
+        GenreSourceOut: {
+            /** Name */
+            name: string;
+            /** Album Count */
+            album_count: number;
+            /** Track Count */
+            track_count: number;
+            /** Has Rule */
+            has_rule: boolean;
+            /** Target */
+            target: string | null;
         };
         /** GlobalStats */
         GlobalStats: {
@@ -1399,6 +1561,22 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * HomeOut
+         * @description Page d'accueil : de quoi reprendre, et de quoi decouvrir.
+         */
+        HomeOut: {
+            /** Recently Played */
+            recently_played: components["schemas"]["AlbumOut"][];
+            /** Recently Added */
+            recently_added: components["schemas"]["AlbumOut"][];
+            /** Most Played */
+            most_played: components["schemas"]["AlbumOut"][];
+            /** Forgotten */
+            forgotten: components["schemas"]["AlbumOut"][];
+            /** Discover */
+            discover: components["schemas"]["AlbumOut"][];
         };
         /** ListenReport */
         ListenReport: {
@@ -1500,6 +1678,11 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Cover Album Ids
+             * @default []
+             */
+            cover_album_ids: number[];
             /** Items */
             items: components["schemas"]["PlaylistItemOut"][];
             /** Shares */
@@ -1539,6 +1722,11 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Cover Album Ids
+             * @default []
+             */
+            cover_album_ids: number[];
         };
         /** PlaylistShareOut */
         PlaylistShareOut: {
@@ -1581,6 +1769,11 @@ export interface components {
             track_ids: number[];
             /** Album Id */
             album_id?: number | null;
+            /**
+             * Next
+             * @default false
+             */
+            next: boolean;
         };
         /** QueueItemOut */
         QueueItemOut: {
@@ -1632,6 +1825,8 @@ export interface components {
             files_removed: number;
             /** Files Failed */
             files_failed: number;
+            /** Files To Index */
+            files_to_index?: number | null;
             /** Error */
             error: string | null;
         };
@@ -2131,6 +2326,39 @@ export interface operations {
             };
         };
     };
+    artist_tracks_api_artists__artist_id__tracks_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-name"?: string | null;
+            };
+            path: {
+                artist_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_albums_api_albums_get: {
         parameters: {
             query?: {
@@ -2397,6 +2625,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchResults"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    home_api_home_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-name"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    continuation_api_continuation_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-name"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContinuationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackOut"][];
                 };
             };
             /** @description Validation Error */
@@ -4071,6 +4365,101 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ScanErrorOut"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_source_genres_api_admin_genres_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-name"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GenreSourceOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_genre_rule_api_admin_genres_rule_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-name"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenreRuleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_genre_rule_api_admin_genres_rule_delete: {
+        parameters: {
+            query: {
+                source: string;
+            };
+            header?: {
+                "x-user-name"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

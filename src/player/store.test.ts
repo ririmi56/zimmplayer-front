@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Track } from '../api/client'
-import { usePlayer } from './store'
+import { upcoming, usePlayer } from './store'
 
 const piste = (title: string) => ({ id: title.charCodeAt(0), title }) as unknown as Track
 const TITRES = ['a', 'b', 'c', 'd', 'e', 'f']
@@ -124,5 +124,76 @@ describe('usePlayer.remove', () => {
     usePlayer.setState({ shuffle: true, order: [2, 4, 0, 5, 1, 3], index: 2 })
     usePlayer.getState().remove(2) // on retire 'c', en cours
     expect(courant()).toBe('e')
+  })
+})
+
+describe('usePlayer.playNext', () => {
+  beforeEach(() => {
+    usePlayer.setState({ shuffle: false, repeat: 'off', order: [] })
+    usePlayer.getState().playQueue(TITRES.map(piste), 2)
+  })
+
+  it('glisse les titres juste après celui en cours', () => {
+    usePlayer.getState().playNext([piste('x'), piste('y')])
+    const { queue, index } = usePlayer.getState()
+    expect(queue.map((t) => t.title)).toEqual(['a', 'b', 'c', 'x', 'y', 'd', 'e', 'f'])
+    expect(queue[index].title).toBe('c')
+    expect(sequence()).toEqual(['c', 'x', 'y', 'd', 'e', 'f'])
+  })
+
+  it('en aléatoire, ils passent aussi juste après dans l’ordre de lecture', () => {
+    usePlayer.getState().toggleShuffle()
+    const avant = sequence()
+    usePlayer.getState().playNext([piste('x')])
+    const apres = sequence()
+    expect(apres[0]).toBe('c')
+    expect(apres[1]).toBe('x')
+    expect(apres.filter((t) => t !== 'x')).toEqual(avant)
+  })
+
+  it('sur une file vide, lance la lecture', () => {
+    usePlayer.setState({ queue: [], index: 0, isPlaying: false })
+    usePlayer.getState().playNext([piste('x')])
+    expect(usePlayer.getState().isPlaying).toBe(true)
+    expect(usePlayer.getState().queue.map((t) => t.title)).toEqual(['x'])
+  })
+})
+
+describe('upcoming', () => {
+  beforeEach(() => {
+    usePlayer.setState({ shuffle: false, repeat: 'off', order: [] })
+    usePlayer.getState().playQueue(TITRES.map(piste), 2)
+  })
+
+  it('est le titre que next(true) enchaînera', () => {
+    for (const repeat of ['off', 'all', 'one'] as const) {
+      for (const depart of [0, 2, 5]) {
+        usePlayer.setState({ repeat, index: depart, isPlaying: true })
+        const prevu = upcoming(usePlayer.getState())
+        usePlayer.getState().next(true)
+        const s = usePlayer.getState()
+        expect(prevu?.title ?? null).toBe(s.isPlaying ? s.queue[s.index].title : null)
+      }
+    }
+  })
+
+  it('suit l’ordre aléatoire', () => {
+    usePlayer.getState().toggleShuffle()
+    const s = usePlayer.getState()
+    const rang = s.order.indexOf(s.index)
+    expect(upcoming(s)?.title).toBe(s.queue[s.order[rang + 1]].title)
+  })
+})
+
+describe('enqueue en aléatoire', () => {
+  it('ajoute à la suite de l’ordre de lecture sans le défaire', () => {
+    usePlayer.setState({ shuffle: false, repeat: 'off', order: [] })
+    usePlayer.getState().playQueue(TITRES.map(piste), 0)
+    usePlayer.getState().toggleShuffle()
+    const avant = [...usePlayer.getState().order]
+    usePlayer.getState().enqueue([piste('x'), piste('y')])
+    const { order, queue } = usePlayer.getState()
+    expect(order.slice(0, 6)).toEqual(avant)
+    expect(order.slice(6).map((i) => queue[i].title)).toEqual(['x', 'y'])
   })
 })

@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { api, type AppUser } from '../api/client'
+import { api, type AppUser, type ScanRun } from '../api/client'
+import { GenreRules } from '../components/GenreRules'
+import { SnapcastServer } from '../components/SnapcastServer'
 import { formatDateTime } from '../components/format'
 import { useAuth } from '../state/auth'
 
@@ -104,6 +106,7 @@ function AdminContenu() {
           </p>
         ) : (
           <>
+            {running && <ScanProgress run={run} />}
             <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Stat label="Fichiers vus" value={run.files_seen} />
               <Stat label="Indexés" value={run.files_indexed} />
@@ -121,7 +124,7 @@ function AdminContenu() {
                       : 'text-emerald-400'
                 }
               >
-                {run.status}
+                {SCAN_STATUS[run.status] ?? run.status}
               </dd>
               <dt className="text-neutral-500">Démarré</dt>
               <dd className="text-neutral-300">{formatDateTime(run.started_at)}</dd>
@@ -165,7 +168,54 @@ function AdminContenu() {
           </div>
         </section>
       )}
+      <GenreRules />
+      <SnapcastServer />
       <Utilisateurs />
+    </div>
+  )
+}
+
+const SCAN_STATUS: Record<string, string> = {
+  running: 'en cours',
+  completed: 'terminé',
+  failed: 'échoué',
+}
+
+/**
+ * Ou en est le scan. Deux temps : le bucket se liste (on ne sait pas encore
+ * combien de fichiers seront a lire), puis les fichiers nouveaux ou modifies
+ * se lisent un a un — c'est la que la barre a un sens.
+ */
+function ScanProgress({ run }: { run: ScanRun }) {
+  const aLire = run.files_to_index
+  if (aLire == null) {
+    return (
+      <p className="mb-4 text-sm text-amber-300">
+        Listage du bucket… {run.files_seen} fichier{run.files_seen > 1 ? 's' : ''} audio vus
+      </p>
+    )
+  }
+  const faits = run.files_indexed + run.files_failed
+  const part = aLire > 0 ? Math.min(100, (faits / aLire) * 100) : 100
+  return (
+    <div className="mb-4">
+      <div className="mb-1 flex justify-between text-sm">
+        <span className="text-amber-300">
+          {aLire === 0 ? 'Rien de nouveau à lire, finalisation…' : 'Lecture des fichiers…'}
+        </span>
+        <span className="tabular-nums text-neutral-400">
+          {faits} / {aLire} · {Math.floor(part)} %
+        </span>
+      </div>
+      <div
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={aLire}
+        aria-valuenow={faits}
+        className="h-2 overflow-hidden rounded-full bg-neutral-800"
+      >
+        <div className="h-full bg-amber-400 transition-all" style={{ width: `${part}%` }} />
+      </div>
     </div>
   )
 }

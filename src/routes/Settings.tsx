@@ -1,6 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { api, type SnapcastConfig } from '../api/client'
+import { api } from '../api/client'
 import { SnapMembers } from '../components/SnapMembers'
 import { useSnapclient } from '../snapcast/useSnapclient'
 import { useIdentity } from '../state/identity'
@@ -16,8 +15,6 @@ export function Settings() {
       <h1 className="text-2xl font-semibold text-neutral-100">Configuration</h1>
 
       <Identite draftName={draftName} setDraftName={setDraftName} onSave={setName} />
-
-      <SnapcastServer />
 
       <LocalListening />
 
@@ -35,94 +32,6 @@ export function Settings() {
         <SnapMembers />
       </section>
     </div>
-  )
-}
-
-function SnapcastServer() {
-  const queryClient = useQueryClient()
-  const { data } = useQuery({ queryKey: ['snapcast-config'], queryFn: api.snapcastConfig })
-  const [draft, setDraft] = useState<SnapcastConfig | null>(null)
-
-  useEffect(() => {
-    if (data) setDraft(data)
-  }, [data])
-
-  const save = useMutation({
-    mutationFn: (config: SnapcastConfig) => api.saveSnapcastConfig(config),
-    onSuccess: (config) => {
-      queryClient.setQueryData(['snapcast-config'], config)
-      queryClient.invalidateQueries({ queryKey: ['snapcast-status'] })
-    },
-  })
-
-  if (!draft) return null
-
-  return (
-    <section>
-      <h2 className="mb-1 text-sm font-medium uppercase tracking-wide text-neutral-400">
-        Serveur Snapcast
-      </h2>
-      <p className="mb-3 text-xs text-neutral-500">
-        Réglage partagé par tous les utilisateurs. « Port HTTP » est celui du serveur web de
-        snapserver (1780 par défaut) : il porte à la fois le contrôle et l'audio — le port de
-        contrôle 1705 n'est plus utilisé. « Adresse annoncée » est celle par laquelle
-        snapserver joint cette API pour venir chercher l'audio : elle doit être joignable
-        depuis le serveur Snapcast.
-      </p>
-
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          save.mutate(draft)
-        }}
-        className="grid grid-cols-[auto_1fr] items-center gap-3"
-      >
-        <label className="text-sm text-neutral-400">Activé</label>
-        <input
-          type="checkbox"
-          checked={draft.enabled}
-          onChange={(e) => setDraft({ ...draft, enabled: e.target.checked })}
-          className="h-4 w-4 justify-self-start accent-emerald-500"
-        />
-
-        <label className="text-sm text-neutral-400">Hôte</label>
-        <input
-          value={draft.host}
-          onChange={(e) => setDraft({ ...draft, host: e.target.value })}
-          className="rounded border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-100 focus:border-neutral-500 focus:outline-none"
-        />
-
-        <label className="text-sm text-neutral-400">Port HTTP</label>
-        <input
-          type="number"
-          value={draft.http_port}
-          onChange={(e) => setDraft({ ...draft, http_port: Number(e.target.value) })}
-          className="rounded border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-100 focus:border-neutral-500 focus:outline-none"
-        />
-
-        <label className="text-sm text-neutral-400">Adresse annoncée</label>
-        <input
-          value={draft.advertise_host}
-          onChange={(e) => setDraft({ ...draft, advertise_host: e.target.value })}
-          className="rounded border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-100 focus:border-neutral-500 focus:outline-none"
-        />
-
-        <div />
-        <div className="flex items-center gap-3">
-          <button
-            type="submit"
-            disabled={save.isPending}
-            className="justify-self-start rounded-full bg-emerald-500 px-4 py-2 text-sm font-medium text-neutral-950 hover:bg-emerald-400 disabled:opacity-40"
-          >
-            Enregistrer
-          </button>
-          {save.isSuccess && <span className="text-xs text-emerald-400">Enregistré</span>}
-          {save.error && (
-            <span className="text-xs text-red-400">{(save.error as Error).message}</span>
-          )}
-        </div>
-      </form>
-    </section>
   )
 }
 

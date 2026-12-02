@@ -1,11 +1,13 @@
-import { useState } from 'react'
-import { NavLink, Route, Routes, useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { MonCompte } from './components/MonCompte'
 import { QueuePanel } from './components/QueuePanel'
+import { ShortcutsHelp } from './components/ShortcutsHelp'
+import { Toasts } from './components/Toasts'
 import { AudioEngine } from './player/AudioEngine'
 import { LyricsPanel } from './player/LyricsPanel'
 import { useMediaSession } from './player/mediaSession'
-import { useEspaceLecture } from './player/spacebar'
+import { useRaccourcis } from './player/shortcuts'
 import { PlayerBar } from './player/PlayerBar'
 import { RemoteBar } from './player/RemoteBar'
 import { SessionPresence } from './player/SessionPresence'
@@ -14,6 +16,7 @@ import { Album } from './routes/Album'
 import { Artist } from './routes/Artist'
 import { Artists } from './routes/Artists'
 import { Genres } from './routes/Genres'
+import { Home } from './routes/Home'
 import { Library } from './routes/Library'
 import { Likes } from './routes/Likes'
 import { NowPlaying } from './routes/NowPlaying'
@@ -36,8 +39,9 @@ import { VERSION } from './version'
  * page Albums ne ferait que dédoubler la destination.
  */
 const NAV: { to: string; label: string; section?: string }[] = [
+  { to: '/', label: 'Accueil' },
   { to: '/lecture', label: 'Lecture' },
-  { to: '/', label: 'Albums', section: 'Bibliothèque' },
+  { to: '/albums', label: 'Albums', section: 'Bibliothèque' },
   { to: '/artists', label: 'Artistes', section: 'Bibliothèque' },
   { to: '/genres', label: 'Genres', section: 'Bibliothèque' },
   { to: '/playlists', label: 'Playlists', section: 'Bibliothèque' },
@@ -48,23 +52,62 @@ const NAV: { to: string; label: string; section?: string }[] = [
   { to: '/admin', label: 'Administration' },
 ]
 
+/** Delai sans frappe avant de lancer la recherche. */
+const SEARCH_DEBOUNCE_MS = 300
+
+/**
+ * Recherche instantanee : les resultats suivent la frappe, sans Entree.
+ *
+ * Sur la page de resultats, chaque frappe REMPLACE l'entree de l'historique :
+ * sinon « precedent » rejouerait la saisie lettre par lettre. On ne pousse
+ * une entree qu'en arrivant sur la page de recherche depuis ailleurs.
+ */
 function SearchBox() {
   const navigate = useNavigate()
-  const [value, setValue] = useState('')
+  const location = useLocation()
+  const onSearch = location.pathname === '/search'
+  const urlQuery = onSearch ? (new URLSearchParams(location.search).get('q') ?? '') : ''
+  const [value, setValue] = useState(urlQuery)
+  const typed = useRef(false)
+
+  // Arrivee par l'URL (lien, precedent) : le champ suit.
+  useEffect(() => {
+    if (!typed.current) setValue(urlQuery)
+  }, [urlQuery])
+
+  useEffect(() => {
+    if (!typed.current) return
+    const q = value.trim()
+    const timer = window.setTimeout(() => {
+      typed.current = false
+      if (!q) return
+      if (q !== urlQuery) {
+        navigate(`/search?q=${encodeURIComponent(q)}`, { replace: onSearch })
+      }
+    }, SEARCH_DEBOUNCE_MS)
+    return () => window.clearTimeout(timer)
+  }, [value, urlQuery, onSearch, navigate])
 
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault()
-        if (value.trim()) navigate(`/search?q=${encodeURIComponent(value.trim())}`)
+        const q = value.trim()
+        if (q) navigate(`/search?q=${encodeURIComponent(q)}`, { replace: onSearch })
       }}
       role="search"
     >
       <input
         type="search"
         value={value}
-        onChange={(e) => setValue(e.target.value)}
-        placeholder="Rechercher…"
+        onChange={(e) => {
+          typed.current = true
+          setValue(e.target.value)
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') e.currentTarget.blur()
+        }}
+        placeholder="Rechercher…  ( / )"
         aria-label="Rechercher"
         className="w-full rounded-full border border-neutral-700 bg-neutral-900 px-4 py-2 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-neutral-500 focus:outline-none"
       />
@@ -91,6 +134,8 @@ function SessionBadge() {
 export default function App() {
   const [lyricsOpen, setLyricsOpen] = useState(false)
   const [queueOpen, setQueueOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
+  const toggleHelp = useCallback(() => setHelpOpen((open) => !open), [])
   const { data: session } = useCurrentSession()
   const auth = useAuth()
   // Masquer l'onglet n'est pas la protection — le serveur refuse les routes
@@ -103,9 +148,9 @@ export default function App() {
   // Monte une seule fois, hors des routes : les commandes media du navigateur
   // et du systeme doivent survivre a la navigation, comme la lecture.
   useMediaSession()
-  // Espace = lecture/pause partout, et non plus seulement quand le bouton
-  // lecture a le focus. Monte ici, hors des routes, pour la meme raison.
-  useEspaceLecture()
+  // Espace, fleches, M, L, / et ? partout, et non plus seulement quand le
+  // bouton lecture a le focus. Monte ici, hors des routes, pour la meme raison.
+  useRaccourcis(toggleHelp)
 
   const remote = session != null
 
@@ -166,7 +211,8 @@ export default function App() {
           </div>
           <div className="px-8 py-6">
             <Routes>
-              <Route path="/" element={<Library />} />
+              <Route path="/" element={<Home />} />
+              <Route path="/albums" element={<Library />} />
               <Route path="/lecture" element={<NowPlaying />} />
               <Route path="/artists" element={<Artists />} />
               <Route path="/artists/:id" element={<Artist />} />
@@ -189,6 +235,8 @@ export default function App() {
       </div>
 
       {remote ? <RemoteBar {...barProps} /> : <PlayerBar {...barProps} />}
+      <Toasts />
+      {helpOpen && <ShortcutsHelp onClose={() => setHelpOpen(false)} />}
       {/* Monte une seule fois, hors des routes : la lecture survit à la
           navigation. Retire en session, ou le son sortirait deux fois. */}
       {!remote && <AudioEngine />}

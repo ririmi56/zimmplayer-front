@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { coverUrl } from '../api/client'
 import { AddToPlaylist } from '../components/AddToPlaylist'
+import { Backdrop } from '../components/Backdrop'
 import { Cover } from '../components/Cover'
 import { LikeButton } from '../components/LikeButton'
 import { formatDuration, formatSpan } from '../components/format'
@@ -32,7 +32,7 @@ export function NowPlaying() {
     return (
       <div className="py-16 text-center">
         <p className="text-sm text-neutral-500">Rien en cours de lecture.</p>
-        <Link to="/" className="mt-2 inline-block text-sm text-emerald-400 hover:underline">
+        <Link to="/albums" className="mt-2 inline-block text-sm text-emerald-400 hover:underline">
           Parcourir la bibliothèque
         </Link>
       </div>
@@ -51,18 +51,7 @@ export function NowPlaying() {
   return (
     // Déborde le rembourrage de <main> pour que le fond aille jusqu'aux bords.
     <div className="relative -mx-8 -my-6 min-h-full px-8 py-6">
-      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-        {track.has_cover && (
-          <img
-            src={coverUrl(track.album_id, 'full')}
-            alt=""
-            className="h-full w-full scale-125 object-cover opacity-40 blur-3xl"
-          />
-        )}
-        {/* Le dégradé rattrape la couleur du fond de l'application en bas de la
-            page : sans lui, l'image floutée s'arrête net avec le contenu. */}
-        <div className="absolute inset-0 bg-gradient-to-b from-neutral-900/30 via-neutral-900/75 to-neutral-900" />
-      </div>
+      <Backdrop albumId={track.album_id} hasCover={track.has_cover} />
 
       <div className="relative">
         <div className="flex flex-col gap-8 sm:flex-row sm:items-end">

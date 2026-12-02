@@ -8,20 +8,15 @@ import { formatDuration } from '../components/format'
 import { AddToPlaylist } from '../components/AddToPlaylist'
 import { FavoriteButton } from '../components/FavoriteButton'
 import { TrackList } from '../components/TrackList'
-import { usePlayer } from '../player/store'
-import { useIdentity } from '../state/identity'
-import { useEnqueue, usePlayNowInSession } from '../state/session'
+import { Backdrop } from '../components/Backdrop'
+import { ICONS, Icon } from '../player/icons'
+import { useQueueActions } from '../player/queueActions'
 
 export function Album() {
   const { id } = useParams()
   const albumId = Number(id)
-  const playQueue = usePlayer((s) => s.playQueue)
-  const toggleShuffle = usePlayer((s) => s.toggleShuffle)
-  const shuffle = usePlayer((s) => s.shuffle)
   const [editing, setEditing] = useState<Track | null>(null)
-  const enqueue = useEnqueue()
-  const playNowInSession = usePlayNowInSession()
-  const inSession = useIdentity((s) => s.sessionId) != null
+  const actions = useQueueActions()
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['album', albumId],
@@ -37,7 +32,11 @@ export function Album() {
 
   return (
     <>
-      <header className="mb-8 flex flex-col gap-6 sm:flex-row sm:items-end">
+      {/* Deborde le rembourrage de <main> pour que le fond aille jusqu'aux
+          bords, comme sur l'onglet Lecture. */}
+      <div className="relative -mx-8 -mt-6 mb-8 px-8 pb-6 pt-6">
+      <Backdrop albumId={data.id} hasCover={data.has_cover} opacity="opacity-60" header />
+      <header className="relative flex flex-col gap-6 sm:flex-row sm:items-end">
         <Cover
           albumId={data.id}
           hasCover={data.has_cover}
@@ -71,46 +70,47 @@ export function Album() {
           </p>
           <div className="flex gap-2">
             <button
-              onClick={() =>
-                inSession
-                  ? playNowInSession.mutate({ trackIds: data.tracks.map((t) => t.id), startIndex: 0 })
-                  : playQueue(data.tracks, 0)
-              }
-              disabled={data.tracks.length === 0 || playNowInSession.isPending}
+              onClick={() => actions.play(data.tracks, 0)}
+              disabled={data.tracks.length === 0 || actions.pending}
               className="rounded-full bg-emerald-500 px-5 py-2 text-sm font-medium text-neutral-950 hover:bg-emerald-400 disabled:opacity-40"
             >
               {isSingle ? 'Lire le single' : "Lire l'album"}
             </button>
-            {inSession && (
-              <button
-                onClick={() => enqueue.mutate({ album_id: albumId })}
-                disabled={enqueue.isPending}
-                className="rounded-full border border-neutral-700 px-5 py-2 text-sm text-neutral-200 hover:border-neutral-500 disabled:opacity-40"
-              >
-                Ajouter à la file
-              </button>
-            )}
+            <button
+              onClick={() => actions.playShuffled(data.tracks)}
+              disabled={data.tracks.length <= 1 || actions.pending}
+              className="rounded-full border border-neutral-700 px-5 py-2 text-sm text-neutral-200 hover:border-neutral-500 disabled:opacity-40"
+            >
+              Aléatoire
+            </button>
+            <button
+              onClick={() => actions.playNext(data.tracks)}
+              disabled={data.tracks.length === 0 || actions.pending}
+              title="Lire ensuite"
+              aria-label="Lire ensuite"
+              className="rounded-full border border-neutral-700 p-2.5 text-neutral-300 hover:border-neutral-500 hover:text-emerald-400 disabled:opacity-40"
+            >
+              <Icon path={ICONS.playNext} className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => actions.addToQueue(data.tracks)}
+              disabled={data.tracks.length === 0 || actions.pending}
+              title="Ajouter à la file"
+              aria-label="Ajouter à la file"
+              className="rounded-full border border-neutral-700 p-2.5 text-neutral-300 hover:border-neutral-500 hover:text-emerald-400 disabled:opacity-40"
+            >
+              <Icon path={ICONS.queueAdd} className="h-4 w-4" />
+            </button>
             {/* Tout l'album d'un coup : l'API accepte un album_id, ce qui
                 evite d'envoyer la liste des pistes et de la desynchroniser. */}
             <AddToPlaylist
               albumId={albumId}
               className="rounded-full border border-neutral-700 p-2.5 text-neutral-300 hover:border-neutral-500 hover:text-emerald-400"
             />
-            {!inSession && (
-              <button
-                onClick={() => {
-                  if (!shuffle) toggleShuffle()
-                  playQueue(data.tracks, Math.floor(Math.random() * data.tracks.length))
-                }}
-                disabled={data.tracks.length === 0}
-                className="rounded-full border border-neutral-700 px-5 py-2 text-sm text-neutral-200 hover:border-neutral-500 disabled:opacity-40"
-              >
-                Aléatoire
-              </button>
-            )}
           </div>
         </div>
       </header>
+      </div>
 
       <TrackList tracks={data.tracks} onEdit={setEditing} />
 

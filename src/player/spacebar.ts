@@ -1,7 +1,3 @@
-import { useEffect } from 'react'
-import { useCurrentSession, useSessionControl } from '../state/session'
-import { usePlayer } from './store'
-
 /**
  * Éléments pour lesquels la barre d'espace garde son sens propre.
  *
@@ -40,46 +36,4 @@ export function basculeSurEspace(frappe: Frappe): boolean {
   if (frappe.editable) return false
   if (CIBLES_PROPRES.has(frappe.balise)) return false
   return frappe.role !== null && ROLES_PROPRES.has(frappe.role) ? false : true
-}
-
-/**
- * Espace = lecture/pause, où qu'on soit dans l'application.
- *
- * Avant, la touche ne marchait que si le bouton lecture avait le focus — ce
- * n'était pas un raccourci, mais le comportement natif d'un bouton activé au
- * clavier. Monté une seule fois dans `App`, hors des routes : le raccourci
- * doit survivre à la navigation, comme la lecture.
- */
-export function useEspaceLecture(): void {
-  const control = useSessionControl()
-  const { data: session } = useCurrentSession()
-  const togglePlay = usePlayer((s) => s.togglePlay)
-  const enSession = control.sessionId != null
-  const joue = session?.is_playing ?? false
-
-  useEffect(() => {
-    const surTouche = (event: KeyboardEvent) => {
-      const cible = event.target as HTMLElement | null
-      if (
-        !basculeSurEspace({
-          key: event.key,
-          modifie: event.ctrlKey || event.altKey || event.metaKey,
-          balise: cible?.tagName.toLowerCase() ?? '',
-          role: cible?.getAttribute?.('role') ?? null,
-          editable: cible?.isContentEditable ?? false,
-        })
-      ) {
-        return
-      }
-      // Sans cela, l'espace fait aussi défiler la page.
-      event.preventDefault()
-      if (enSession) {
-        void (joue ? control.pause() : control.play())
-      } else {
-        togglePlay()
-      }
-    }
-    window.addEventListener('keydown', surTouche)
-    return () => window.removeEventListener('keydown', surTouche)
-  }, [enSession, joue, control, togglePlay])
 }

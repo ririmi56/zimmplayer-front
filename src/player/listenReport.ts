@@ -28,9 +28,21 @@ function seuil(duration: number | null | undefined): number {
  */
 export function useListenReport(track: Track | null, currentTime: number) {
   const compte = useRef<number | null>(null)
+  const premier = useRef(true)
 
   useEffect(() => {
     if (!track) return
+    // Premier titre vu par cette page : s'il est deja au-dela du seuil, c'est
+    // une reprise apres rechargement (voir persist.ts). Il a ete compte avant
+    // le rechargement, ou ne le sera qu'en revenant au debut : le compter ici
+    // ajouterait une ecoute a chaque rechargement, sans un son joue.
+    if (premier.current) {
+      premier.current = false
+      if (currentTime >= seuil(track.duration_s)) {
+        compte.current = track.id
+        return
+      }
+    }
     if (compte.current === track.id) return
     if (currentTime < seuil(track.duration_s)) return
 
