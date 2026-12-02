@@ -13,4 +13,4 @@
  * d'import a `vite.config.ts` (module `nodenext`) : une constante et un test
  * coutent moins cher que ce reglage-la.
  */
-export const VERSION = '1.1.1-dev'
+export const VERSION = '1.1.1'
